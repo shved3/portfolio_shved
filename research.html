@@ -52,6 +52,7 @@ dialog{border:none;border-radius:12px;color:inherit;width:min(1100px,96vw);paddi
 .entry.rule{border-color:#d39715}
 .status.blank{background:#f2f4f7;color:#62718a}
 @media(max-width:600px){.rail{gap:4px}.rail button{font-size:12px;padding:8px}.scroll tr>*:first-child{padding:10px 6px}}
+.basket{margin:17px 0;padding:16px;background:#f1f5fc;border-radius:10px}.basket label{display:flex;align-items:center;gap:6px;cursor:pointer;background:white;border:1px solid #ccd5e2;padding:8px;border-radius:6px}.basket label:has(:checked){color:#1449c2;border-color:#7899ef}.basket input{accent-color:#164ce9;margin:0;width:16px;height:16px}.basket .tabs{margin:12px 0}.basket p{font-size:14px}.basket button{padding:7px 10px}
 </style>
 <body id="top"><header><a href="index.html">← Tymofii Shved</a><button id="lang">DE</button></header>
 <main id="root"></main><dialog id="modal"></dialog>
@@ -73,9 +74,11 @@ function reviewType(t){
  const [entry,review,error,rule]=journal[t[8]]
  return error?L('Mistake','Fehler'):rule?L('Rule review','Regelcheck'):entry||review?L('Journal note','Notiz'):L('No note','Ohne Notiz')
 }
-function dims(){return {review:L('Review','Auswertung'),1:L('Market','Markt'),2:'Session',3:L('Side','Richtung'),7:L('Liquidity · LG','Liquidität · LG'),9:L('Trade type','Handelstyp'),10:'Bias',11:'Setup',6:L('Risk %','Risiko %'),rr:L('Recorded RR','Erfasstes RR'),month:L('Month','Monat'),day:L('Weekday','Wochentag'),week:L('Week of Monday','Woche ab Montag'),5:L('Outcome','Ergebnis'),pic:L('Chart available','Chart verfügbar')}}
+function dims(){return {...(book===combined?{study:'Backtest',year:L('Year','Jahr')}:{}),review:L('Review','Auswertung'),1:L('Market','Markt'),2:'Session',3:L('Side','Richtung'),7:L('Liquidity · LG','Liquidität · LG'),9:L('Trade type','Handelstyp'),10:'Bias',11:'Setup',6:L('Risk %','Risiko %'),rr:L('Recorded RR','Erfasstes RR'),month:L('Month','Monat'),day:L('Weekday','Wochentag'),week:L('Week of Monday','Woche ab Montag'),5:L('Outcome','Ergebnis'),pic:L('Chart available','Chart verfügbar')}}
 function group(t,k){
  const day=new Date(t[0]+'T00:00:00Z'),d=(day.getUTCDay()+6)%7
+ if(k==='study')return [names[source(t)]]
+ if(k==='year')return [t[0].slice(0,4)]
  if(k==='month')return [t[0].slice(0,7)]
  if(k==='week'){day.setUTCDate(day.getUTCDate()-d);return [day.toISOString().slice(0,10)]}
  if(k==='day')return [['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][d]]
@@ -84,22 +87,40 @@ function group(t,k){
  if(k==='rr')return [t[12]==null?'—':t[12]<2?'<2':t[12]===2?'2':t[12]<3?'>2 to <3':t[12]<4?'3 to <4':'4+']
  return [String(t[k]||'—')]}
 function opts(list,v){return list.map(([k,a])=>'<option value="'+k+'" '+(String(v)===String(k)?'selected':'')+'>'+a+'</option>').join('')}
-function change(i){book=+i;filters={};skip=false;dim=book?'7':'1';render()}
+const combined=sets.length,books=sets.slice(1).map((_,i)=>i+1),picked=new Set(books)
+const source=t=>Number(t[8].split('-')[0]),sessions=['LONDON','OVERLAP','NEW YORK']
+const historyRows=sets.slice(1).flat().sort((a,b)=>a[0].localeCompare(b[0])||sessions.indexOf(a[2])-sessions.indexOf(b[2])||source(a)-source(b))
+function choose(i){
+ if(!i)books.forEach(j=>picked.add(j))
+ else if(picked.has(i)){if(picked.size>1)picked.delete(i)}
+ else picked.add(i)
+ render()
+}
+function basket(){
+ const days=new Map()
+ for(const t of visible)days.set(t[0],(days.get(t[0])||0)+t[4])
+ const daily=[...days.values()]
+ return `<section class="basket"><div class="row"><b>${L('Selected backtests','Gewählte Backtests')} · ${picked.size} / ${books.length}</b>${btn(L('Select all','Alle auswählen'),'choose(0)')}</div>
+ <div class="tabs">${books.map(i=>'<label><input type="checkbox" '+(picked.has(i)?'checked '+(picked.size===1?'disabled':''):'')+' onchange="choose('+i+')">'+names[i]+'</label>').join('')}</div>
+ ${daily.length?`<div class="line"><b>${daily.length} ${L('trading days','Handelstage')}</b> · ${L('Best day','Bester Tag')} ${fmt(Math.max(...daily))} · ${L('Worst day','Schlechtester Tag')} ${fmt(Math.min(...daily))} · ${L('End-of-day drawdown (max)','Max. Drawdown zum Tagesende')} ${fmt(calc(daily.map(r=>[,,,,r])).dd)}</div>`:''}
+ <p>${L('Historical simulation only. Each trade counts in R, without compounding or a cap on simultaneous positions. Studies cover different periods. Intraday order is estimated, so drawdown and losing streaks can vary.','Historische Simulation in R ohne Zinseszins oder Begrenzung gleichzeitiger Positionen. Die Zeiträume variieren. Die Reihenfolge am selben Tag ist geschätzt, daher können Drawdown und Verlustserien abweichen.')}</p></section>`
+}
+function change(i){book=+i;filters={};skip=false;dim=book===combined?'study':book?'7':'1';render()}
 function add(k,v){if(v)filters[k]=v;else delete filters[k];render()}
 function btn(title,action,on=false){return '<button class="'+(on?'on':'')+'" onclick="'+action+'">'+title+'</button>'}
 function render(){
  document.documentElement.lang=de?'de':'en';$('lang').textContent=de?'EN':'DE';marker=-1
- const a=sets[book],D=dims(), keys=['1','2','3','7','month','5','pic','review']
+ const multi=book===combined,a=multi?historyRows.filter(t=>picked.has(source(t))):sets[book],D=dims(), keys=[...(multi?['year','9','10','11','rr']:[]),'1','2','3','7','month','5','pic','review']
  let matched=a.filter(t=>Object.entries(filters).every(([k,v])=>group(t,k).includes(v)))
  let top=matched.reduce((p,t)=>t[4]>(p?.[4]||0)?t:p,null)
  visible=matched.filter(t=>!(skip&&t===top));let s=calc(visible),n=s.n
  const metrics=[[L('Trades','Trades'),n],[L('Net result','Ergebnis'),fmt(s.total),color(s.total)],[L('Win rate','Trefferquote'),pct(s.rate)],[L('Mean / trade','Ø pro Trade'),fmt(s.avg)],['Profit factor',s.pf],[L('Max drawdown','Max. Rückgang'),fmt(s.dd),'neg']]
  $('root').innerHTML=`<div class="eyebrow">${privateMode?L('Private archive','Privates Archiv'):'Research'} &nbsp; / &nbsp; 83 TJ &nbsp; + &nbsp; 655 BACKTESTS &nbsp; / &nbsp; 1,678 CHARTS</div>
  <h1>${L('Trading research','Trading-Analyse')}</h1>
- <div class="row"><div class="tabs">${btn('The5ers · TJ','change(0)',!book)}${btn('Backtests · 7','change(book||1)',!!book)}<select aria-label="Dataset" onchange="change(this.value)">${opts(names.map((v,i)=>[i,v]),book)}</select></div>
- <small>${a[0][0]} — ${a.at(-1)[0]}</small></div>
- <p>${book?L('Historical simulation · one study at a time','Historische Simulation · einzelne Studie'):L('Forward journal · simulated The5ers environment · self-reported','Handelsjournal · simulierte The5ers-Umgebung · eigene Aufzeichnungen')}</p>
- <div class="filters">${keys.filter(k=>k!=='1'||!book).map(k=>'<select aria-label="'+D[k]+'" onchange="add(\''+k+'\',this.value)">'+opts([['',D[k]],...[...new Set(a.flatMap(t=>group(t,k)))].sort().map(v=>[v,v])],filters[k])+'</select>').join('')}${btn(L('Reset','Zurücksetzen'),'change(book)')}</div>
+ <div class="row"><div class="tabs">${btn('The5ers · TJ','change(0)',!book)}${btn(L('Single backtest','Einzeltest'),'change('+(!book||multi?1:book)+')',!!book&&!multi)}${btn(L('Combine backtests','Backtests kombinieren'),'change(combined)',multi)}<select aria-label="Dataset" onchange="change(this.value)">${opts([...names,L("Combined","Kombiniert")].map((v,i)=>[i,v]),book)}</select></div>
+ <small>${n?visible[0][0]+' — '+visible.at(-1)[0]:''}</small></div>
+ ${multi?basket():`<p>${book?L('Historical simulation · one study at a time','Historische Simulation · einzelne Studie'):L('Forward journal · simulated The5ers environment · self-reported','Handelsjournal · simulierte The5ers-Umgebung · eigene Aufzeichnungen')}</p>`}
+ <div class="filters">${keys.filter(k=>k!=='1'||!book||multi).map(k=>'<select aria-label="'+D[k]+'" onchange="add(\''+k+'\',this.value)">'+opts([['',D[k]],...[...new Set((multi?historyRows:a).flatMap(t=>group(t,k)))].sort().map(v=>[v,v])],filters[k])+'</select>').join('')}${btn(L('Reset','Zurücksetzen'),'change(book)')}</div>
  <div class="line">${Object.entries(filters).map(([k,v])=>btn(D[k]+' · '+v+' ×',"add('"+k+"','')",true)).join('')}</div>
  ${!n?'<section class="panel">'+L('No matching trades. Clear filters or undo the exclusion.','Keine Treffer. Filter oder Ausschluss zurücksetzen.')+btn(L('Reset','Zurücksetzen'),'change(book)')+'</section>':`
  <div class="stats">${metrics.map(([k,v,c],i)=>'<div><div class="k">'+k+'</div><strong class="'+(c||'')+'">'+v+'</strong></div>').join('')}</div>
@@ -114,7 +135,7 @@ function render(){
  <section class="panel"><div class="row"><h2>${L('Breakdown','Auswertung')}</h2><select id="dim" aria-label="Group" onchange="dim=this.value;breakdown()">${opts(Object.entries(D),dim)}</select></div><div id="groups"></div></section>
  <section class="panel"><div class="row"><h2>${L('Trade explorer','Einzeltrades')} · ${n}</h2>${btn(L('Newest / oldest','Neu / Alt'),'asc=!asc;ledger()')}</div><p class="note">${L('Select a trade to see the journal, tags and charts.','Zeile für Notizen, Tags und Charts auswählen.')}</p><div id="ledger"></div></section>`}
  <section class="panel"><h2>${L('Backtest library','Backtest-Archiv')}</h2><p class="note">${L('Full samples, independent of filters. Select a row to open the study.','Gesamtstichproben ohne Filter. Zeile auswählen, um eine Studie zu öffnen.')}</p><div id="library"></div></section>
- <details class="panel"><summary>${L('Method & limitations','Methode und Grenzen')}</summary><p>${L('R = recorded percentage result divided by initial risk in percent. Net R sums these observations without compounding. Drawdown is measured from the running peak, starting at zero. Same-day trades follow export order. Profit factor divides gross gains by absolute gross losses in R. Win rate includes break-even trades in the denominator.','R = erfasstes Ergebnis in Prozent geteilt durch anfängliches Risiko in Prozent. R wird ohne Zinseszins addiert. Drawdown ab bisherigem Höchststand, beginnend bei null. Innerhalb eines Tages gilt die Exportreihenfolge. Profitfaktor = Gewinne geteilt durch absolute Verluste in R. Die Trefferquote berücksichtigt auch Nulltrades im Nenner.')}</p>
+ <details class="panel"><summary>${L('Method & limitations','Methode und Grenzen')}</summary><p>${L('R = recorded percentage result divided by initial risk in percent. Net R sums these observations without compounding. Drawdown is measured from the running peak, starting at zero. Single studies use export order within a day. Combined results use London, overlap, then New York, with ties in library and export order. Profit factor divides gross gains by absolute gross losses in R. Win rate includes break-even trades in the denominator.','R = erfasstes Ergebnis in Prozent geteilt durch anfängliches Risiko in Prozent. R wird ohne Zinseszins addiert. Drawdown ab bisherigem Höchststand, beginnend bei null. Einzelstudien folgen der Exportreihenfolge je Tag. Kombiniert gilt London, Überschneidung, New York, danach Archiv- und Exportreihenfolge. Profitfaktor = Gewinne geteilt durch absolute Verluste in R. Die Trefferquote berücksichtigt auch Nulltrades im Nenner.')}</p>
  <p>${L('Journal text is condensed and translated into English. Mistakes reflect the trader’s own review. Rule reviews flag historical entries reconsidered under later criteria. The journal combines instruments and may span accounts. These are personal records, not verified account returns. Fees and slippage are not independently reconciled. The 2R study uses logged outcomes, including deviations. The USDCHF series includes one 2026 entry. Small samples limit comparisons.','Die Notizen wurden gekürzt und ins Englische übersetzt. Fehler stammen aus der eigenen Auswertung. Der Regelcheck zeigt nachträglich überprüfte Einstiege. Das Journal enthält mehrere Märkte und ggf. Konten. Die Werte sind eigene Aufzeichnungen ohne bestätigte Kontorendite oder separate Kostenprüfung. Die 2R-Studie verwendet tatsächliche Einträge einschließlich Abweichungen. USDCHF enthält einen Eintrag aus 2026. Kleine Stichproben begrenzen Vergleiche.')}</p></details>`
  if(n){series=mode===0?s.pts:mode===1?s.dip:[0,...visible.map(t=>t[4])];draw();breakdown();ledger()}
  $('library').innerHTML=table(sets.slice(1).map((a,i)=>[names[i+1],a]),'study');addRail('library')
@@ -161,15 +182,15 @@ function ledger(){
  const rows=visible.map((t,i)=>{
  const [entry,review,mistake,rule]=journal[t[8]]
  const cls=mistake?'warn':rule?'rule':entry||review?'':'blank'
- return `<tr tabindex="0" onclick="show(${i})"><td>${t[0]}</td><td>${t[1]}</td><td>${has(t)}</td><td>${t[2]}</td><td>${t[3]}</td><td>${t[7]}</td><td class="${color(t[4])}">${fmt(t[4])}</td><td><span class="status ${cls}">${reviewType(t)}</span></td><td>${t[6]}%</td><td>${t[5]}</td><td>${t[12]??'—'}</td><td>${t[9]}</td><td>${t[10]}</td><td>${t[11]}</td></tr>`})
- $('ledger').innerHTML='<div class="scroll"><table><thead><tr>'+[L('Date','Datum'),dims()[1],'Charts','Session',dims()[3],'LG','R',dims().review,dims()[6],dims()[5],'RR',dims()[9],'Bias','Setup'].map(v=>'<th>'+v+'</th>').join('')+'</tr></thead><tbody>'+(asc?rows:rows.reverse()).join('')+'</tbody></table></div>'
+ return `<tr tabindex="0" onclick="show(${i})"><td>${t[0]}</td><td>${t[1]}</td><td>${has(t)}</td><td>${t[2]}</td><td>${t[3]}</td><td>${t[7]}</td><td class="${color(t[4])}">${fmt(t[4])}</td><td><span class="status ${cls}">${reviewType(t)}</span></td><td>${t[6]}%</td><td>${t[5]}</td><td>${t[12]??'—'}</td><td>${t[9]}</td><td>${t[10]}</td><td>${t[11]}</td>${book===combined?'<td>'+names[source(t)]+'</td>':''}</tr>`})
+ $('ledger').innerHTML='<div class="scroll"><table><thead><tr>'+[L('Date','Datum'),dims()[1],'Charts','Session',dims()[3],'LG','R',dims().review,dims()[6],dims()[5],'RR',dims()[9],'Bias','Setup',...(book===combined?['Backtest']:[])].map(v=>'<th>'+v+'</th>').join('')+'</tr></thead><tbody>'+(asc?rows:rows.reverse()).join('')+'</tbody></table></div>'
  addRail('ledger')
 }
 function show(i){
  const t=visible[i],m=$('modal'),id=t[8],r=t[4],lg=t[7],amount=has(t)
  const [entry,review,mistake,rule]=journal[id]
  const titleCase=s=>s.toLowerCase().replace(/(^| )\w/g,v=>v.toUpperCase())
- const tags=[titleCase(t[2]),titleCase(t[3]),lg==='NONE'?'':lg.replace('RAID','Raid').replace('LOCAL','Local'),t[9],'Bias · '+titleCase(t[10]),t[11],t[5]]
+ const tags=[book===combined?names[source(t)]:null,titleCase(t[2]),titleCase(t[3]),lg==='NONE'?'':lg.replace('RAID','Raid').replace('LOCAL','Local'),t[9],'Bias · '+titleCase(t[10]),t[11],t[5]]
  const section=(name,value,cls='')=>value?`<section class="entry ${cls}" lang="en"><small>${name}</small><p>${value.replaceAll('&','&amp;').replaceAll('<','&lt;')}</p></section>`:''
  m.innerHTML=`<div class="row"><small>${t[0]} · ${t[2]}</small><div>${i?btn('←','show('+(i-1)+')'):''} ${i+1}/${visible.length} ${i<visible.length-1?btn('→','show('+(i+1)+')'):''} ${btn('×',"$('modal').close()")}</div></div>
  <h2>${t[1]} · ${t[3]} <span class="${color(r)}">${fmt(r)}</span></h2>
@@ -259,8 +280,8 @@ function draw(){
  c.onpointerleave=()=>{marker=-1;$('tip').hidden=true;draw()};c.onclick=e=>show(index(e)-1)
 }
 window.onresize=()=>{draw();document.querySelectorAll('.scroll').forEach(el=>el.refreshRail?.())}
-$('lang').onclick=()=>{de=!de;try{localStorage.language=de?'de':'en'}catch{}render()}
+$('lang').onclick=()=>{const sample=filters.review&&sets.flat().find(t=>reviewType(t)===filters.review);de=!de;if(sample)filters.review=reviewType(sample);try{localStorage.language=de?'de':'en'}catch{}render()}
 document.addEventListener('keydown',e=>{if(e.target.tagName==='TR'&&e.key==='Enter')e.target.click()})
 $('modal').onclick=e=>{if(e.target===$('modal')&&e.offsetX<0)$('modal').close()}
-dim='1';render()
+if(globalThis.location?.hash==='#combined')change(combined);else render()
 </script></body></html>
