@@ -1,0 +1,211 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live journal 2027 · Tymofii Shved</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1450px;padding:0 4vw 50px;color:#0a1735;background:#fafaf8;font:15px/1.5 Arial,sans-serif;font-variant-numeric:tabular-nums;--c:#164ce9;--l:#d4dbe8}
+header,.row,.line,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.row{justify-content:space-between}header{padding:18px 0;border-bottom:1px solid #8794ab}a,button,input,textarea,select{font:inherit;text-decoration:none;color:inherit}header a{font:bold 22px Georgia;letter-spacing:-.04em}button,select,a{cursor:pointer}button,select,input,textarea,nav a{border:1px solid var(--l);background:white;border-radius:6px;padding:9px 13px;max-width:100%}button:hover,nav a:hover,select:hover{border-color:var(--c);color:var(--c)}button:disabled{opacity:.5}.on,.on:hover{background:var(--c);color:white}h1,h2{font:bold clamp(38px,5vw,70px)/1.08 Georgia;letter-spacing:-.05em;margin:10px 0 16px}h2{font-size:27px;margin:0}small,.k{font: bold 12px/1.5 monospace;letter-spacing:.7px;text-transform:uppercase;color:#50617c}.c,.pos{color:var(--c)}.neg,.error{color:#ae3c1a}p{color:#52627a;margin:9px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+section,dialog{background:white;border:1px solid var(--l);border-radius:14px;padding:22px;margin-top:16px;min-width:0}dialog{margin:auto;width:min(820px,96vw);max-height:92dvh;color:inherit}dialog::backdrop{background:#07173194}.grid,.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stats{grid-template-columns:repeat(4,1fr);background:var(--l);gap:1px;border:1px solid var(--l);border-radius:12px;overflow:hidden;margin-top:18px}.stats div{padding:16px;background:white}.stats b{display:block;font: bold clamp(22px,2.4vw,36px) Georgia;letter-spacing:-.04em}
+.scroll{overflow:auto;max-height:480px;margin-top:14px}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}th,td{text-align:right;padding:11px;border-bottom:1px solid #e6ebf2}th{position:sticky;top:0;background:#f1f5fb;color:#52627a;font-size:12px}th:first-child,td:first-child{text-align:left}tr[tabindex]{cursor:pointer}tr[tabindex]:hover,.tag{background:#eff4ff}.tag{color:#1745a4;padding:5px 10px;border-radius:5px;font-size:13px;overflow-wrap:anywhere}label{font-size:13px;color:#40506c;display:block}label>*:not([type=checkbox]){width:100%;display:block;color:#0a1735;font-size:15px;margin-top:4px}textarea{resize:vertical;min-height:84px}form{display:grid;gap:14px;margin-top:16px}.charts img{max-width:100%;display:block;margin:10px auto;cursor:zoom-in}.charts img:fullscreen{object-fit:contain;background:white}.chart{position:relative}canvas{width:100%;height:265px;display:block}.chart output{position:absolute;background:#0a1735;color:white;border-radius:5px;top:10px;padding:6px 10px;font-size:13px;pointer-events:none}summary{cursor:pointer}details{margin-top:16px}#filters{margin:15px 0}#filters select{max-width:210px}#status{font-size:13px}#editor{scrollbar-gutter:stable}input[type=checkbox]{accent-color:var(--c)}.rule{border-left:3px solid #cf541a;padding-left:12px}
+@media(max-width:740px){body{font-size:14px}.stats{grid-template-columns:repeat(2,1fr)}section,dialog,.stats div{padding:13px}.grid{gap:9px}.line{gap:7px}#filters select{max-width:100%;flex:auto}select,input,button{padding:8px}h2{font-size:23px}canvas{height:210px}}
+</style>
+<header><a href="/">Tymofii Shved</a><nav><a href="research.html">Trading research</a><button id="login">Owner sign in</button></nav></header>
+<main><div style="margin-top:30px" class="k c">Forward journal &nbsp; / &nbsp; January – December 2027</div>
+<div class="row"><h1>Live journal</h1><div class="line" id="actions"></div></div>
+<div class="row"><span id="scope"></span><span id="status" role="status">Connecting…</span></div>
+<div id="filters" class="line"></div><div id="view"></div>
+<details><summary>How to read the numbers</summary>
+<p>Manual journal · Berlin time. Only closed trades count towards performance, ordered by exit. Months and weekdays refer to entry. A break-even is exactly 0R. Win rate includes break-evens in the denominator unless marked “excl. BE”. No eligible trades means “—”.</p>
+<p>R is the net result divided by the original risk. Net R sums trades without compounding. The percentage estimate adds R × initial risk % at a fixed balance. Drawdown uses closed results from a starting level of zero. Profit factor divides gross gains by absolute gross losses. Compliance covers reviewed trades only.</p>
+<p>The public view covers selected published trades only. Results are self-reported. Historical simulations cover different periods and trading rules.</p></details></main>
+<dialog id="editor"></dialog>
+<script>
+const $=id=>document.getElementById(id),dlg=$('editor'),markets=['EURUSD','GBPUSD','XAUUSD','XAGUSD','GER40'],sessions=['London','New York','Overlap','Asia','Other']
+const esc=x=>String(x??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))
+const options=(a,v)=>a.map(x=>`<option ${v===x?'selected':''}>${esc(x)}</option>`).join('')
+const fmt=(x,u='R')=>x==null?'—':(x>.000001?'+':'')+(Math.abs(x)<.000001?0:x).toFixed(2)+u
+const pct=(x,n)=>n?(100*x/n).toFixed(1)+'%':'—',tone=x=>x>0?'pos':x<0?'neg':''
+let state={rows:[],owner:false},filters={},group='market',mode='Net R',items=[],closed=[],baseline=[],loaded=false,busy=false,sequence=0
+async function api(body){
+ const r=await fetch('/api/journal',{cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json','X-Journal':'1'},body:JSON.stringify(body)}:{})})
+ const result=await r.json()
+ if(!r.ok)throw Error(result.error||'Connection failed')
+ return result
+}
+function accept(next){
+ if(state.owner!==next.owner)filters={}
+ state=next;loaded=true;render()
+ $('status').textContent='Synced · '+new Date().toLocaleTimeString()
+}
+async function refresh(){
+ if(busy||dlg.open)return
+ const seq=++sequence
+ try{const data=await api();if(seq===sequence&&!dlg.open){
+ if(!loaded||JSON.stringify(data)!==JSON.stringify(state))accept(data)
+ else $('status').textContent='Synced · '+new Date().toLocaleTimeString()
+ }}catch{$('status').innerHTML='Sync failed · <button onclick="refresh()">Retry</button>'}
+}
+function popup(html){dlg.innerHTML='<div class="row"><small>Live journal · 2027</small><button aria-label="Close" onclick="dlg.close()">Close</button></div>'+html+'<p class="error" id="error" role="alert"></p>';if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
+dlg.oncancel=e=>{if(busy)e.preventDefault()}
+dlg.onclose=()=>{dlg.innerHTML=''}
+async function run(fn){
+ if(busy)return
+ busy=true;sequence++
+ dlg.querySelectorAll('button').forEach(x=>x.disabled=true)
+ try{await fn();dlg.close()}catch(e){if($('error'))$('error').textContent=e.message;else $('status').textContent=e.message}
+ finally{busy=false;dlg.querySelectorAll('button').forEach(x=>x.disabled=false)}
+}
+$('login').onclick=()=>{
+ if(state.owner){run(async()=>{await api({action:'logout'});accept({owner:false,rows:[]})}).then(refresh);return}
+ popup('<h2>Owner sign in</h2><form id="auth"><label>Access key<input type="password" id="key" autocomplete="current-password" required></label><button class="on">Sign in</button></form>')
+ $('auth').onsubmit=e=>{e.preventDefault();run(async()=>{await api({action:'login',key:$('key').value.trim()});accept(await api())})}
+}
+function stats(rows){
+ let w=0,l=0,net=0,profit=0,loss=0,peak=0,dd=0,ws=0,ls=0,wmax=0,lmax=0,ret=0,checked=0,ok=0,curve=[0],dip=[0]
+ for(const t of rows){
+ const r=t.r
+ net+=r;ret+=r*t.risk;peak=Math.max(net,peak);dd=Math.min(dd,net-peak);curve.push(net);dip.push(net-peak)
+ if(r>0){w++;profit+=r}if(r<0){l++;loss-=r}
+ ws=r>0?ws+1:0;ls=r<0?ls+1:0;wmax=Math.max(wmax,ws);lmax=Math.max(lmax,ls)
+ if(t.rules!=null){checked++;if(t.rules)ok++}
+ }
+ const n=rows.length
+ return {n,w,l,be:n-w-l,net,wr:pct(w,n),ex:pct(w,w+l),pf:loss?(profit/loss).toFixed(2):profit?'∞':'—',avg:fmt(n?net/n:null),aw:fmt(w?profit/w:null),al:fmt(l?-loss/l:null),dd,curve,dip,wmax,lmax,ret,compliance:pct(ok,checked),checked}
+}
+const dims={market:'Market',session:'Session',side:'Side',setup:'Setup',tag:'Tag',month:'Month',weekday:'Weekday',result:'Result',rules:'Rules',mistake:'Mistake',version:'System',risk:'Risk %',image:'Charts',visibility:'Visibility'}
+function values(t,k){
+ if(k==='tag')return [...new Set(t.tags.split(',').map(x=>x.trim()).filter(Boolean))]
+ return [({month:t.time.slice(0,7),weekday:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(t.time.slice(0,10)+'T12:00Z').getUTCDay()],result:t.r===null?'Open':t.r>0?'Win':t.r<0?'Loss':'BE',rules:t.rules==null?'Not reviewed':t.rules?'Followed':'Broken',mistake:t.mistake?'Recorded':'None recorded',image:t.images.length?'With charts':'No charts',visibility:t.publish?'Public':'Private'})[k]||String(t[k]||'—')]
+}
+function table(headers,rows){return '<div class="scroll"><table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'}
+function row(cells,action=''){return '<tr '+(action?'tabindex="0" onclick="'+action+'"':'')+'>'+cells.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>'}
+const reportHead=['Closed','W / BE / L','WR','WR excl. BE','Net R','Avg R','PF','Max DD','Avg win','Avg loss','Rules']
+function report(s){return [s.n,[s.w,s.be,s.l].join(' / '),s.wr,s.ex,fmt(s.net),s.avg,s.pf,fmt(s.dd),s.aw,s.al,s.compliance]}
+function breakdown(){
+ const groups=new Map()
+ for(const t of closed)for(const v of values(t,group)){if(!groups.has(v))groups.set(v,[]);groups.get(v).push(t)}
+ const keys=[...groups.keys()].sort()
+ $('groups').innerHTML=table([dims[group],...reportHead],keys.map((v,i)=>row([v,...report(stats(groups.get(v)))],'filterGroup('+i+')')))
+ window.filterGroup=i=>{filters[group]=keys[i];render();scrollTo(0,0)}
+}
+function render(){
+ const owner=state.owner
+ $('login').textContent=owner?'Sign out':'Owner sign in'
+ $('actions').innerHTML=owner?'<button onclick="backup()">Export JSON</button><button class="on" onclick="edit()">+ Add trade</button>':'<a class="tag" href="research.html#combined">Explore backtests →</a>'
+ $('scope').textContent=owner?'Owner view · all entries · only marked trades are public':'Public view · selected closed trades only'
+ $('filters').innerHTML=Object.entries(dims).map(([k,label])=>{
+ let list=[...new Set(state.rows.flatMap(t=>values(t,k)))].sort()
+ if(filters[k]&&!list.includes(filters[k]))list.push(filters[k])
+ return list.length&&!(k==='visibility'&&!owner)?`<select aria-label="${label}" onchange="if(this.value)filters['${k}']=this.value;else delete filters['${k}'];render()"><option value="">${label}</option>${options(list,filters[k])}</select>`:''
+ }).join('')+(state.rows.length?'<button onclick="filters={};render()">Reset filters</button>':'')
+ items=state.rows.filter(t=>Object.entries(filters).every(([k,v])=>values(t,k).includes(v))).sort((a,b)=>b.time.localeCompare(a.time))
+ closed=items.filter(t=>t.r!==null).sort((a,b)=>a.exit.localeCompare(b.exit)||a.time.localeCompare(b.time))
+ const s=stats(closed),n=s.n
+ const cards=[['Closed / open',n+' / '+(items.length-n)],['Net result',n?fmt(s.net):'—',tone(s.net)],['Win rate incl. BE',s.wr],['Win rate excl. BE',s.ex],['Win / BE / Loss',[s.w,s.be,s.l].join(' / ')],['Expectancy',s.avg],['Profit factor',s.pf],['Max drawdown',n?fmt(s.dd):'—','neg'],['Current DD',n?fmt(s.dip.at(-1)):'—'],['Avg win / loss',s.aw+' / '+s.al],['Max streak W / L',s.wmax+' / '+s.lmax],['Rules · '+s.checked+' reviewed',s.compliance]]
+ const checks=baseline.filter(t=>['market','session','side'].every(k=>!filters[k]||t[k]===filters[k].toUpperCase()))
+ $('view').innerHTML=`<div class="stats">${cards.map(([k,v,c])=>'<div><small>'+k+'</small><b class="'+(c||'')+'">'+v+'</b></div>').join('')}</div>
+ ${n?`<section><div class="row"><h2>Performance</h2><div class="line">${['Net R','Drawdown','Per trade'].map(k=>'<button class="'+(mode===k?'on':'')+'" onclick="mode=this.textContent;render()">'+k+'</button>').join('')}</div></div>
+ <div class="chart"><canvas id="chart"></canvas><output id="tip" hidden></output></div><p>Closed trades in exit order · Select a point to open its trade.</p>
+ <div class="line"><span class="tag">Fixed balance ${fmt(s.ret,'%')}</span><span class="tag">Best ${fmt(Math.max(...closed.map(t=>t.r)))}</span><span class="tag">Worst ${fmt(Math.min(...closed.map(t=>t.r)))}</span><span class="tag">BE ${pct(s.be,n)}</span></div></section>
+ <section><div class="row"><h2>Breakdown</h2><select aria-label="Group by" onchange="group=this.value;breakdown()">${Object.entries(dims).map(([k,label])=>'<option value="'+k+'" '+(group===k?'selected':'')+'>'+label+'</option>').join('')}</select></div><p>Select a row to filter. A trade can have several tags.</p><div id="groups"></div></section>
+ <section><h2>Backtest vs live</h2><p>Only market, session and side filters carry over to historical data. The samples have different lengths and rules.</p>${table(['Sample',...reportHead],[row(['Live 2027',...report(s)]),checks.length?row(['Backtests',...report(stats(checks))]):row(['No matching historical trades'])])}</section>`:''}
+ <section><div class="row"><h2>Trade explorer · ${items.length}</h2><small>Berlin time</small></div>
+ ${items.length?table(['Entry','Market','Side','Session','Risk','Result','Setup','Rules','Charts','Visibility'],items.map((t,i)=>row([t.time.replace('T',' '),t.market,t.side,t.session,t.risk+'%',t.r===null?'Open':fmt(t.r),t.setup,values(t,'rules')[0],t.images.length,t.publish?'Public':'Private'],'detail('+i+')'))):'<p>'+(state.rows.length?'No trades match these filters.':owner?'Add your first trade. Leave the result blank until the position closes.':'No published trades yet. The journal starts on 1 January 2027.')+'</p>'}</section>
+ <section><h2>Monthly review</h2>${n?table(['Entry month',...reportHead],[...new Set(closed.map(t=>t.time.slice(0,7)))].sort().map(m=>row([m,...report(stats(closed.filter(t=>t.time.startsWith(m))))]))):'<p>Monthly results appear after the first closed trade.</p>'}</section>`
+ if(n){breakdown();plot()}
+}
+function plot(){
+ const canvas=$('chart');if(!canvas)return
+ const g=canvas.getContext('2d'),w=canvas.clientWidth,h=canvas.clientHeight,scale=devicePixelRatio||1
+ canvas.width=w*scale;canvas.height=h*scale;g.scale(scale,scale)
+ const s=stats(closed),a=mode==='Net R'?s.curve:mode==='Drawdown'?s.dip:[0,...closed.map(t=>t.r)]
+ const hi=Math.max(...a),lo=Math.min(...a),x=i=>52+(w-64)*i/s.n,y=r=>20+(h-53)*(hi-r)/(hi-lo||1)
+ g.font='11px monospace';g.fillStyle='#52627a';g.strokeStyle='#e3e8f1'
+ for(let i=0;i<5;i++){if(i&&hi===lo)break;const r=hi-(hi-lo)*i/4;g.fillText(r.toFixed(2),0,y(r)+3);g.beginPath();g.moveTo(50,y(r));g.lineTo(w-10,y(r));g.stroke()}
+ g.fillText(closed[0].exit.slice(0,10),48,h-6);g.fillText(closed.at(-1).exit.slice(0,10),w-80,h-6)
+ if(mode==='Per trade'){a.forEach((v,i)=>{g.fillStyle=v<0?'#b84214':'#164ce9';const width=Math.min(22,(w-64)/s.n*.75);g.fillRect(x(i)-width/2,y(0),width,y(v)-y(0))})}
+ else{g.strokeStyle=mode==='Drawdown'?'#b84214':'#164ce9';g.lineWidth=2.5;g.beginPath();a.forEach((v,i)=>g.lineTo(x(i),y(v)));g.stroke();g.lineTo(x(s.n),h-30);g.lineTo(52,h-30);g.fillStyle=g.strokeStyle+'12';g.fill()}
+ const idx=e=>Math.max(1,Math.min(s.n,Math.round((e.clientX-canvas.getBoundingClientRect().left-52)*s.n/(w-64))))
+ canvas.onpointermove=e=>{const i=idx(e),t=closed[i-1],tip=$('tip');tip.hidden=false;tip.textContent=t.exit.slice(0,10)+' · '+t.market+' · '+fmt(a[i]);tip.style.left=Math.max(0,Math.min(w-220,x(i)-80))+'px'}
+ canvas.onpointerleave=()=>$('tip').hidden=true
+ canvas.onclick=e=>detail(items.indexOf(closed[idx(e)-1]))
+}
+function detail(i){
+ const t=items[i]
+ popup(`<div class="row"><h2>${t.market} · ${t.side} · ${t.r===null?'Open':fmt(t.r)}</h2>${state.owner?'<button onclick="edit('+i+')">Edit / close trade</button>':''}</div>
+ <p>${t.time.replace('T',' ')} → ${t.exit?.replace('T',' ')||'Open'} · Risk ${t.risk}%</p>
+ <div class="line">${[t.session,t.setup,...values(t,'tag'),t.version,values(t,'rules')[0]].filter(Boolean).map(tag=>'<span class="tag">'+esc(tag)+'</span>').join('')}</div>
+ <p>Entry ${esc(t.entry)||'—'} · Stop ${esc(t.stop)||'—'} · Target ${esc(t.target)||'—'}</p>
+ ${[['Trade plan',t.plan],['Review',t.review],['Mistake',t.mistake]].map(([label,v])=>v?'<p class="'+(label==='Mistake'?'rule':'')+'"><b>'+label+'</b><br>'+esc(v)+'</p>':'').join('')}
+ <div class="charts">${t.images.map(x=>'<img alt="Trade chart" loading="lazy" onclick="this.requestFullscreen?.()" src="/api/journal?image='+x+'">').join('')}</div>`)
+}
+function berlin(){
+ const parts=Object.fromEntries(new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]))
+ return parts.year==='2027'?parts.year+'-'+parts.month+'-'+parts.day+'T'+parts.hour+':'+parts.minute:''
+}
+async function upload(file){
+ const img=await createImageBitmap(file),c=document.createElement('canvas'),scale=Math.min(1,2200/Math.max(img.width,img.height))
+ c.width=img.width*scale;c.height=img.height*scale
+ const g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);img.close()
+ let data=c.toDataURL('image/jpeg',.91)
+ if(data.length>3500000)data=c.toDataURL('image/jpeg',.68)
+ return (await api({action:'image',data})).id
+}
+function edit(i){
+ const t=items[i]||{time:berlin(),risk:1,version:'v1',images:[]}
+ const field=(k,title,attributes='')=>`<label>${title}<input name="${k}" maxlength="180" value="${esc(t[k])}" ${attributes}></label>`
+ const select=(k,title,list)=>`<label>${title}<select name="${k}">${options(list,t[k])}</select></label>`
+ const dt='type="datetime-local" min="2027-01-01T00:00" max="2027-12-31T23:59"'
+ popup(`<h2>${t.id?'Edit trade':'New trade'}</h2><form id="trade">
+ <div class="grid">${field('time','Entry · Berlin',dt+' required')}${select('market','Market',markets)}
+ ${select('side','Side',['Long','Short'])}${select('session','Session',sessions)}
+ ${field('risk','Initial risk %','type="number" step="any" min="0.001" max="100" required')}${field('version','Strategy version')}
+ ${field('entry','Entry price')}${field('stop','Stop price')}${field('target','Target price')}${field('setup','Setup','placeholder="4H IMB + 5m BOS"')}</div>
+ ${field('tags','Tags · comma separated','placeholder="1H Raid, 1H IMB, HTF Raid"')}
+ <div class="line">${['1H Raid','1H IMB','HTF Raid','4H IMB','5m BOS','Asia L/H','London L/H'].map(v=>'<button type="button" onclick="tag(this.textContent)">+ '+v+'</button>').join('')}</div>
+ <label>Trade plan<textarea name="plan" maxlength="1800">${esc(t.plan)}</textarea></label>
+ <div class="grid">${field('r','Net R · leave blank if open','type="number" step="any" placeholder="−1 / 0 for BE / 2.5"')}${field('exit','Exit · Berlin',dt)}</div>
+ <div class="line"><button type="button" id="be">Break-even · 0R</button><button type="button" id="now">Exit now</button><button type="button" id="openTrade">Mark open</button></div>
+ <label>Rules<select name="rules">${options(['Not reviewed','Followed','Broken'],values(t,'rules')[0])}</select></label>
+ <div class="grid"><label>Review<textarea name="review" maxlength="1800">${esc(t.review)}</textarea></label><label>Mistake, if any<textarea name="mistake" maxlength="1800">${esc(t.mistake)}</textarea></label></div>
+ <div class="charts">${t.images.map((x,j)=>'<label><input type="checkbox" name="keep" value="'+x+'" checked> Keep chart '+(j+1)+'<img style="max-width:220px" src="/api/journal?image='+x+'"></label>').join('')}</div>
+ <label>Upload before / after charts · up to 12 in total<input id="files" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
+ <label><input type="checkbox" name="publish" ${t.publish?'checked':''}> Publish this closed trade, including all notes and charts, on the public site</label>
+ <div class="row"><button class="on" id="save">Save trade</button>${t.id?'<button class="neg" type="button" id="remove">Delete trade</button>':''}</div></form>`)
+ const form=$('trade'),f=form.elements
+ $('be').onclick=()=>{f.r.value='0';if(!f.exit.value)f.exit.value=berlin()}
+ $('now').onclick=()=>f.exit.value=berlin()
+ $('openTrade').onclick=()=>{f.r.value=f.exit.value='';f.publish.checked=false}
+ if(t.id)$('remove').onclick=()=>{if(confirm('Delete this trade from the journal?'))run(async()=>accept(await api({action:'remove',id:t.id,revision:state.revision})))}
+ form.onsubmit=e=>{
+ e.preventDefault()
+ const data=new FormData(form),a=Object.fromEntries(data)
+ a.risk=+a.risk;a.r=a.r===''?null:+a.r;a.rules=a.rules==='Not reviewed'?null:a.rules==='Followed';a.publish=f.publish.checked
+ a.images=data.getAll('keep')
+ const files=Array.from($('files').files)
+ if((a.r===null)!==(!a.exit)||a.exit&&a.exit<a.time){$('error').textContent='Enter both result and exit for a closed trade. Exit cannot precede entry.';return}
+ if(a.publish&&a.r===null){$('error').textContent='Open positions must stay private.';return}
+ if(a.images.length+files.length>12){$('error').textContent='Maximum 12 charts.';return}
+ if(a.publish&&!confirm('Publish all fields, notes and screenshots? Check for account details first.'))return
+ run(async()=>{
+ try{
+ for(const [j,file] of files.entries()){$('save').textContent='Uploading '+(j+1)+' / '+files.length;a.images.push(await upload(file))}
+ $('save').textContent='Saving…'
+ const next=await api({action:'save',revision:state.revision,id:t.id,trade:a})
+ filters={};accept(next)
+ }finally{$('save').textContent='Save trade'}
+ })
+ }
+}
+function tag(label){const f=$('trade').elements.tags;f.value=[...new Set([...f.value.split(',').map(x=>x.trim()).filter(Boolean),label.slice(2)])].join(', ')}
+function backup(){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state.rows,null,2)],{type:'application/json'}));a.download='trades-2027.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+document.addEventListener('keydown',e=>{if(e.target.tagName==='TR'&&e.key==='Enter')e.target.click()})
+window.onresize=plot
+refresh()
+setInterval(()=>{if(!document.hidden&&!dlg.open&&!busy&&document.activeElement.tagName!=='SELECT')refresh()},30000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+fetch('research.html').then(r=>r.text()).then(html=>{
+ baseline=JSON.parse(html.split('const sets=')[1].split(';')[0]).slice(1).flat().map(t=>({time:t[0],market:t[1],session:t[2],side:t[3],r:t[4],risk:t[6]})).sort((a,b)=>a.time.localeCompare(b.time)||['LONDON','OVERLAP','NEW YORK'].indexOf(a.session)-['LONDON','OVERLAP','NEW YORK'].indexOf(b.session))
+ if(loaded&&!dlg.open)render()
+}).catch(()=>{})
+</script></html>
