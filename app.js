@@ -22,3 +22,12 @@ document.querySelectorAll('[data-show]').forEach(btn=>btn.onclick=()=>{
  modal.showModal();
 });
 q('#close').onclick=()=>modal.close();
+modal.addEventListener('click', event => {
+ const box=modal.getBoundingClientRect();
+ if(event.target===modal && (event.clientX<box.left || event.clientX>box.right || event.clientY<box.top || event.clientY>box.bottom)) modal.close();
+});
+q('#lang').addEventListener('click',()=>{
+ q('#close').setAttribute('aria-label',de?'Schließen':'Close');
+ try {localStorage.setItem('language',document.documentElement.lang)} catch {}
+});
+try {if(localStorage.getItem('language')==='de')q('#lang').click()} catch {}

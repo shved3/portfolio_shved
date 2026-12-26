@@ -6,7 +6,7 @@
 <nav><a href="#work" data-de="Projekte">Projects</a><button data-show="1">Trading Analytics</button><button data-show="2" data-de="Forschung">Research</button><a href="#about" data-de="Über mich">About me</a></nav>
 <button id="lang">DE</button><a class="outline" href="https://github.com/shved3">GitHub ↗</a></header>
 <main><section class="hero"><div>
-<small><svg viewBox="0 0 24 24" width="21" fill="currentColor"><path fill-rule="evenodd" d="M12 23Q3 13 3 9a9 9 0 1 1 18 0Q21 13 12 23M9 9a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/></svg> Hamburg, Germany</small>
+<small><svg viewBox="0 0 24 24" width="21" fill="currentColor"><path fill-rule="evenodd" d="M12 23Q3 13 3 9a9 9 0 1 1 18 0Q21 13 12 23M9 9a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/></svg> <span data-de="Hamburg, Deutschland">Hamburg, Germany</span></small>
 <h1>Tymofii Shved</h1>
 <strong data-de="Wirtschaftsingenieurwesen an der TU Hamburg">Engineering &amp; Management at TU Hamburg</strong>
 <p data-de="Ich untersuche Devisenmärkte, teste Handelsstrategien und analysiere finanzielle Risiken.">I study currency markets, test trading strategies and analyse financial risk.</p>
@@ -17,9 +17,23 @@
 <button data-show="1"><img src="assets/journal.svg" alt=""><small>02 / Performance</small><b>FX Trading Journal</b><span data-de="Handelsanalyse · Feb.–Sept. 2026">Trade analysis · Feb–Sep 2026</span></button>
 <button data-show="2"><img src="assets/cot.svg" alt=""><small>03 / Research</small><b>COT Positioning</b><span data-de="Positionierung in Währungsfutures">Positioning in currency futures</span></button>
 </div></section>
-<section id="about"><h2 data-de="Über mich">About me</h2>
-<div><p data-de="An der TU Hamburg studiere ich Wirtschaftsingenieurwesen mit Schwerpunkt Logistik und Mobilität. Mich interessiert, wie Unternehmen Wechselkursrisiken messen und wie sich Entscheidungen anhand von Daten überprüfen lassen.">I study Engineering &amp; Management at TU Hamburg, specialising in Logistics and Mobility. I’m interested in how companies measure currency exposure and how we can use data to evaluate decisions.</p>
-<small data-de="Kenntnisse">Tools</small><p data-de="Excel · C++ · C · HTML · CSS · Python (Grundlagen)">Excel · C++ · C · HTML · CSS · Python (basic)</p><small data-de="Sprachen">Languages</small><p data-de="Ukrainisch · Russisch · Deutsch · Englisch">Ukrainian · Russian · German · English</p></div></section></main>
+<section id="about" aria-labelledby="about-title">
+  <figure>
+    <img src="assets/portrait.svg" width="648" height="864" loading="lazy" alt="Tymofii Shved">
+    <figcaption>Tymofii Shved <span>Hamburg · St. Pauli</span></figcaption>
+  </figure>
+  <div class="bio">
+    <h2 id="about-title" data-de="Über mich">About me</h2>
+    <p data-de="Ich studiere Wirtschaftsingenieurwesen an der TU Hamburg mit dem Schwerpunkt Logistik und Mobilität. Besonders interessiert mich, wie Wechselkurse die Kosten im internationalen Handel beeinflussen.">I study Engineering &amp; Management at TU Hamburg, specialising in Logistics and Mobility. I’m particularly interested in how exchange rates affect the cost of international trade.</p>
+    <p data-de="In meinem Handelsjournal untersuche ich, wie sich einzelne Regeln auf das Ergebnis eines Trades auswirken. Bei der ING Challenge habe ich mit meinem Team Evidence entwickelt, einen Prototyp zur Prüfung von Kreditakten auf fehlende Freigaben.">I use my trading journal to study how individual rules affect trade outcomes. For the ING Challenge, my team and I built Evidence, a prototype that checks loan files for missing approvals.</p>
+    <dl>
+      <div><dt data-de="Stipendium">Scholarship</dt><dd>Deutschlandstipendium</dd></div>
+      <div><dt data-de="Kenntnisse">Tools</dt><dd data-de="Excel · C++ · C · HTML · CSS · Python (Grundlagen)">Excel · C++ · C · HTML · CSS · Python (basic)</dd></div>
+      <div><dt data-de="Sprachen">Languages</dt><dd data-de="Ukrainisch · Russisch · Deutsch · Englisch">Ukrainian · Russian · German · English</dd></div>
+    </dl>
+    <a class="outline" href="https://github.com/shved3/portfolio_shved" data-de="Quellcode ansehen ↗">View portfolio source ↗</a>
+  </div>
+</section></main>
 <footer>Tymofii Shved <a href="#top" data-de="Nach oben ↑">Back to top ↑</a></footer>
-<dialog><button id="close" aria-label="Close">×</button><small></small><h2></h2><article></article></dialog>
+<dialog aria-labelledby="case-title"><button id="close" aria-label="Close">×</button><small></small><h2 id="case-title"></h2><article></article></dialog>
 <script src="app.js"></script></body></html>
