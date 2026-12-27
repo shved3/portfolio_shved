@@ -1,5 +1,5 @@
 const entries=[
-[['ING Challenge · Team prototype','How can an auditor spot a missing second approval? Our test case required two approvals for loans of €250,000 or more.','One AI model extracted information from loan files. Code checked the approval rule and a second model reviewed the analysis.','We compared the prototype with manual review on ten test files. This small trial does not establish accuracy on real bank records.'],['ING Challenge · Teamprojekt','Wie lässt sich eine fehlende Zweitfreigabe erkennen? Im Testfall waren ab 250.000 € zwei Freigaben erforderlich.','Ein KI-Modell extrahierte Angaben aus den Akten. Code prüfte die Freigaberegel und ein zweites Modell kontrollierte die Analyse.','Wir verglichen den Prototyp anhand von zehn Testakten mit einer manuellen Prüfung. Daraus lässt sich keine Trefferquote für echte Bankakten ableiten.']],
+null,
 null,
 [['Research in progress','Does extreme positioning in British pound futures precede a change in GBP/USD?','I plan to compare net positions of leveraged funds relative to open interest with exchange rate changes over the following one, two and four weeks. Each observation starts after the report becomes public.','The chart shows sample data. Findings are pending.'],['Laufende Untersuchung','Folgt auf extreme Positionen in Pfund-Futures eine Kursänderung bei GBP/USD?','Ich möchte die Nettopositionen von Leveraged Funds im Verhältnis zum Open Interest mit Kursänderungen über eine, zwei und vier Wochen vergleichen. Jede Messung beginnt erst nach Veröffentlichung des Berichts.','Das Diagramm zeigt Beispieldaten. Ergebnisse stehen noch aus.']]];
 const q=s=>document.querySelector(s), modal=q('dialog');
@@ -14,7 +14,7 @@ q('#lang').onclick=()=>{
  });
 };
 document.querySelectorAll('[data-show]').forEach(btn=>btn.onclick=()=>{
- const i=btn.dataset.show;if(i==='1'){location.href='research.html';return}const [label,...parts]=entries[i][de];
+ const i=btn.dataset.show;if(i==='0'){location.href='evidence.html';return}if(i==='1'){location.href='research.html';return}const [label,...parts]=entries[i][de];
  q('dialog small').textContent=label;
  q('dialog h2').textContent=document.querySelectorAll('.grid b')[i].textContent;
  q('article').replaceChildren(...parts.map(text=>Object.assign(document.createElement('p'),{textContent:text})));
