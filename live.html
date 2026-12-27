@@ -7,7 +7,7 @@ section,dialog{background:white;border:1px solid var(--l);border-radius:14px;pad
 .scroll{overflow:auto;max-height:480px;margin-top:14px}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}th,td{text-align:right;padding:11px;border-bottom:1px solid #e6ebf2}th{position:sticky;top:0;background:#f1f5fb;color:#52627a;font-size:12px}th:first-child,td:first-child{text-align:left}tr[tabindex]{cursor:pointer}tr[tabindex]:hover,.tag{background:#eff4ff}.tag{color:#1745a4;padding:5px 10px;border-radius:5px;font-size:13px;overflow-wrap:anywhere}label{font-size:13px;color:#40506c;display:block}label>*:not([type=checkbox]){width:100%;display:block;color:#0a1735;font-size:15px;margin-top:4px}textarea{resize:vertical;min-height:84px}form{display:grid;gap:14px;margin-top:16px}.charts img{max-width:100%;display:block;margin:10px auto;cursor:zoom-in}.charts img:fullscreen{object-fit:contain;background:white}.chart{position:relative}canvas{width:100%;height:265px;display:block}.chart output{position:absolute;background:#0a1735;color:white;border-radius:5px;top:10px;padding:6px 10px;font-size:13px;pointer-events:none}summary{cursor:pointer}details{margin-top:16px}#filters{margin:15px 0}#filters select{max-width:210px}#status{font-size:13px}#editor{scrollbar-gutter:stable}input[type=checkbox]{accent-color:var(--c)}.rule{border-left:3px solid #cf541a;padding-left:12px}
 @media(max-width:740px){body{font-size:14px}.stats{grid-template-columns:repeat(2,1fr)}section,dialog,.stats div{padding:13px}.grid{gap:9px}.line{gap:7px}#filters select{max-width:100%;flex:auto}select,input,button{padding:8px}h2{font-size:23px}canvas{height:210px}}
 </style>
-<header><a href="/">Tymofii Shved</a><nav><a href="research.html">Trading research</a><button id="login">Owner sign in</button></nav></header>
+<header><a href="/">Tymofii Shved</a><nav><a href="research.html">Trading research</a></nav></header>
 <main><div style="margin-top:30px" class="k c">Forward journal &nbsp; / &nbsp; January – December 2027</div>
 <div class="row"><h1>Live journal</h1><div class="line" id="actions"></div></div>
 <div class="row"><span id="scope"></span><span id="status" role="status">Connecting…</span></div>
@@ -24,11 +24,10 @@ const options=(a,v)=>a.map(x=>`<option ${v===x?'selected':''}>${esc(x)}</option>
 const fmt=(x,u='R')=>x==null?'—':(x>.000001?'+':'')+(Math.abs(x)<.000001?0:x).toFixed(2)+u
 const pct=(x,n)=>n?(100*x/n).toFixed(1)+'%':'—',tone=x=>x>0?'pos':x<0?'neg':''
 let state={rows:[],owner:false},filters={},group='market',mode='Net R',items=[],closed=[],baseline=[],loaded=false,busy=false,sequence=0
-async function api(body){
- const r=await fetch('/api/journal',{cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json','X-Journal':'1'},body:JSON.stringify(body)}:{})})
- const result=await r.json()
- if(!r.ok)throw Error(result.error||'Connection failed')
- return result
+async function api(){
+ const r=await fetch('/api/journal',{cache:'no-store',credentials:'omit'})
+ if(!r.ok)throw Error('Sync failed')
+ return await r.json()
 }
 function accept(next){
  if(state.owner!==next.owner)filters={}
@@ -46,18 +45,6 @@ async function refresh(){
 function popup(html){dlg.innerHTML='<div class="row"><small>Live journal · 2027</small><button aria-label="Close" onclick="dlg.close()">Close</button></div>'+html+'<p class="error" id="error" role="alert"></p>';if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 dlg.oncancel=e=>{if(busy)e.preventDefault()}
 dlg.onclose=()=>{dlg.innerHTML=''}
-async function run(fn){
- if(busy)return
- busy=true;sequence++
- dlg.querySelectorAll('button').forEach(x=>x.disabled=true)
- try{await fn();dlg.close()}catch(e){if($('error'))$('error').textContent=e.message;else $('status').textContent=e.message}
- finally{busy=false;dlg.querySelectorAll('button').forEach(x=>x.disabled=false)}
-}
-$('login').onclick=()=>{
- if(state.owner){run(async()=>{await api({action:'logout'});accept({owner:false,rows:[]})}).then(refresh);return}
- popup('<h2>Owner sign in</h2><form id="auth"><label>Access key<input type="password" id="key" autocomplete="current-password" required></label><button class="on">Sign in</button></form>')
- $('auth').onsubmit=e=>{e.preventDefault();run(async()=>{await api({action:'login',key:$('key').value.trim()});accept(await api())})}
-}
 function stats(rows){
  let w=0,l=0,net=0,profit=0,loss=0,peak=0,dd=0,ws=0,ls=0,wmax=0,lmax=0,ret=0,checked=0,ok=0,curve=[0],dip=[0]
  for(const t of rows){
@@ -70,7 +57,7 @@ function stats(rows){
  const n=rows.length
  return {n,w,l,be:n-w-l,net,wr:pct(w,n),ex:pct(w,w+l),pf:loss?(profit/loss).toFixed(2):profit?'∞':'—',avg:fmt(n?net/n:null),aw:fmt(w?profit/w:null),al:fmt(l?-loss/l:null),dd,curve,dip,wmax,lmax,ret,compliance:pct(ok,checked),checked}
 }
-const dims={market:'Market',session:'Session',side:'Side',setup:'Setup',tag:'Tag',month:'Month',weekday:'Weekday',result:'Result',rules:'Rules',mistake:'Mistake',version:'System',risk:'Risk %',image:'Charts',visibility:'Visibility'}
+const dims={market:'Market',session:'Session',side:'Side',setup:'Setup',bias:'Bias',regime:'Market regime',liquidity:'Liquidity',trigger:'Entry trigger',grade:'Grade',management:'Exit type',news:'News',tag:'Tag',month:'Month',weekday:'Weekday',result:'Result',rules:'Rules',mistake:'Mistake',version:'System',risk:'Risk %',image:'Charts',visibility:'Visibility'}
 function values(t,k){
  if(k==='tag')return [...new Set(t.tags.split(',').map(x=>x.trim()).filter(Boolean))]
  return [({month:t.time.slice(0,7),weekday:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(t.time.slice(0,10)+'T12:00Z').getUTCDay()],result:t.r===null?'Open':t.r>0?'Win':t.r<0?'Loss':'BE',rules:t.rules==null?'Not reviewed':t.rules?'Followed':'Broken',mistake:t.mistake?'Recorded':'None recorded',image:t.images.length?'With charts':'No charts',visibility:t.publish?'Public':'Private'})[k]||String(t[k]||'—')]
@@ -87,10 +74,9 @@ function breakdown(){
  window.filterGroup=i=>{filters[group]=keys[i];render();scrollTo(0,0)}
 }
 function render(){
- const owner=state.owner
- $('login').textContent=owner?'Sign out':'Owner sign in'
- $('actions').innerHTML=owner?'<button onclick="backup()">Export JSON</button><button class="on" onclick="edit()">+ Add trade</button>':'<a class="tag" href="research.html#combined">Explore backtests →</a>'
- $('scope').textContent=owner?'Owner view · all entries · only marked trades are public':'Public view · selected closed trades only'
+ const owner=false
+ $('actions').innerHTML='<a class="tag" href="research.html#combined">Explore backtests →</a>'
+ $('scope').textContent='Selected closed trades · synced from the trading journal'
  $('filters').innerHTML=Object.entries(dims).map(([k,label])=>{
  let list=[...new Set(state.rows.flatMap(t=>values(t,k)))].sort()
  if(filters[k]&&!list.includes(filters[k]))list.push(filters[k])
@@ -108,7 +94,7 @@ function render(){
  <section><div class="row"><h2>Breakdown</h2><select aria-label="Group by" onchange="group=this.value;breakdown()">${Object.entries(dims).map(([k,label])=>'<option value="'+k+'" '+(group===k?'selected':'')+'>'+label+'</option>').join('')}</select></div><p>Select a row to filter. A trade can have several tags.</p><div id="groups"></div></section>
  <section><h2>Backtest vs live</h2><p>Only market, session and side filters carry over to historical data. The samples have different lengths and rules.</p>${table(['Sample',...reportHead],[row(['Live 2027',...report(s)]),checks.length?row(['Backtests',...report(stats(checks))]):row(['No matching historical trades'])])}</section>`:''}
  <section><div class="row"><h2>Trade explorer · ${items.length}</h2><small>Berlin time</small></div>
- ${items.length?table(['Entry','Market','Side','Session','Risk','Result','Setup','Rules','Charts','Visibility'],items.map((t,i)=>row([t.time.replace('T',' '),t.market,t.side,t.session,t.risk+'%',t.r===null?'Open':fmt(t.r),t.setup,values(t,'rules')[0],t.images.length,t.publish?'Public':'Private'],'detail('+i+')'))):'<p>'+(state.rows.length?'No trades match these filters.':owner?'Add your first trade. Leave the result blank until the position closes.':'No published trades yet. The journal starts on 1 January 2027.')+'</p>'}</section>
+ ${items.length?table(['Entry','Market','Side','Session','Risk','Result','Setup','Rules','Charts','Visibility'],items.map((t,i)=>row([t.time.replace('T',' '),t.market,t.side,t.session,t.risk+'%',t.r===null?'Open':fmt(t.r),t.setup,values(t,'rules')[0],t.images.length,t.publish?'Public':'Private'],'detail('+i+')'))):'<p>'+(state.rows.length?'No trades match these filters.':'No published trades yet. The journal starts on 1 January 2027.')+'</p>'}</section>
  <section><h2>Monthly review</h2>${n?table(['Entry month',...reportHead],[...new Set(closed.map(t=>t.time.slice(0,7)))].sort().map(m=>row([m,...report(stats(closed.filter(t=>t.time.startsWith(m))))]))):'<p>Monthly results appear after the first closed trade.</p>'}</section>`
  if(n){breakdown();plot()}
 }
@@ -130,74 +116,12 @@ function plot(){
 }
 function detail(i){
  const t=items[i]
- popup(`<div class="row"><h2>${t.market} · ${t.side} · ${t.r===null?'Open':fmt(t.r)}</h2>${state.owner?'<button onclick="edit('+i+')">Edit / close trade</button>':''}</div>
+ popup(`<div class="row"><h2>${t.market} · ${t.side} · ${t.r===null?'Open':fmt(t.r)}</h2></div>
  <p>${t.time.replace('T',' ')} → ${t.exit?.replace('T',' ')||'Open'} · Risk ${t.risk}%</p>
- <div class="line">${[t.session,t.setup,...values(t,'tag'),t.version,values(t,'rules')[0]].filter(Boolean).map(tag=>'<span class="tag">'+esc(tag)+'</span>').join('')}</div>
+ <div class="line">${[t.session,t.setup,t.bias,t.regime,t.liquidity,t.trigger,t.grade,t.management,t.news,...values(t,'tag'),t.version,values(t,'rules')[0]].filter(Boolean).map(tag=>'<span class="tag">'+esc(tag)+'</span>').join('')}</div>
  <p>Entry ${esc(t.entry)||'—'} · Stop ${esc(t.stop)||'—'} · Target ${esc(t.target)||'—'}</p>
  ${[['Trade plan',t.plan],['Review',t.review],['Mistake',t.mistake]].map(([label,v])=>v?'<p class="'+(label==='Mistake'?'rule':'')+'"><b>'+label+'</b><br>'+esc(v)+'</p>':'').join('')}
  <div class="charts">${t.images.map(x=>'<img alt="Trade chart" loading="lazy" onclick="this.requestFullscreen?.()" src="/api/journal?image='+x+'">').join('')}</div>`)
-}
-function berlin(){
- const parts=Object.fromEntries(new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]))
- return parts.year==='2027'?parts.year+'-'+parts.month+'-'+parts.day+'T'+parts.hour+':'+parts.minute:''
-}
-async function upload(file){
- const img=await createImageBitmap(file),c=document.createElement('canvas'),scale=Math.min(1,2200/Math.max(img.width,img.height))
- c.width=img.width*scale;c.height=img.height*scale
- const g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);img.close()
- let data=c.toDataURL('image/jpeg',.91)
- if(data.length>3500000)data=c.toDataURL('image/jpeg',.68)
- return (await api({action:'image',data})).id
-}
-function edit(i){
- const t=items[i]||{time:berlin(),risk:1,version:'v1',images:[]}
- const field=(k,title,attributes='')=>`<label>${title}<input name="${k}" maxlength="180" value="${esc(t[k])}" ${attributes}></label>`
- const select=(k,title,list)=>`<label>${title}<select name="${k}">${options(list,t[k])}</select></label>`
- const dt='type="datetime-local" min="2027-01-01T00:00" max="2027-12-31T23:59"'
- popup(`<h2>${t.id?'Edit trade':'New trade'}</h2><form id="trade">
- <div class="grid">${field('time','Entry · Berlin',dt+' required')}${select('market','Market',markets)}
- ${select('side','Side',['Long','Short'])}${select('session','Session',sessions)}
- ${field('risk','Initial risk %','type="number" step="any" min="0.001" max="100" required')}${field('version','Strategy version')}
- ${field('entry','Entry price')}${field('stop','Stop price')}${field('target','Target price')}${field('setup','Setup','placeholder="4H IMB + 5m BOS"')}</div>
- ${field('tags','Tags · comma separated','placeholder="1H Raid, 1H IMB, HTF Raid"')}
- <div class="line">${['1H Raid','1H IMB','HTF Raid','4H IMB','5m BOS','Asia L/H','London L/H'].map(v=>'<button type="button" onclick="tag(this.textContent)">+ '+v+'</button>').join('')}</div>
- <label>Trade plan<textarea name="plan" maxlength="1800">${esc(t.plan)}</textarea></label>
- <div class="grid">${field('r','Net R · leave blank if open','type="number" step="any" placeholder="−1 / 0 for BE / 2.5"')}${field('exit','Exit · Berlin',dt)}</div>
- <div class="line"><button type="button" id="be">Break-even · 0R</button><button type="button" id="now">Exit now</button><button type="button" id="openTrade">Mark open</button></div>
- <label>Rules<select name="rules">${options(['Not reviewed','Followed','Broken'],values(t,'rules')[0])}</select></label>
- <div class="grid"><label>Review<textarea name="review" maxlength="1800">${esc(t.review)}</textarea></label><label>Mistake, if any<textarea name="mistake" maxlength="1800">${esc(t.mistake)}</textarea></label></div>
- <div class="charts">${t.images.map((x,j)=>'<label><input type="checkbox" name="keep" value="'+x+'" checked> Keep chart '+(j+1)+'<img style="max-width:220px" src="/api/journal?image='+x+'"></label>').join('')}</div>
- <label>Upload before / after charts · up to 12 in total<input id="files" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
- <label><input type="checkbox" name="publish" ${t.publish?'checked':''}> Publish this closed trade, including all notes and charts, on the public site</label>
- <div class="row"><button class="on" id="save">Save trade</button>${t.id?'<button class="neg" type="button" id="remove">Delete trade</button>':''}</div></form>`)
- const form=$('trade'),f=form.elements
- $('be').onclick=()=>{f.r.value='0';if(!f.exit.value)f.exit.value=berlin()}
- $('now').onclick=()=>f.exit.value=berlin()
- $('openTrade').onclick=()=>{f.r.value=f.exit.value='';f.publish.checked=false}
- if(t.id)$('remove').onclick=()=>{if(confirm('Delete this trade from the journal?'))run(async()=>accept(await api({action:'remove',id:t.id,revision:state.revision})))}
- form.onsubmit=e=>{
- e.preventDefault()
- const data=new FormData(form),a=Object.fromEntries(data)
- a.risk=+a.risk;a.r=a.r===''?null:+a.r;a.rules=a.rules==='Not reviewed'?null:a.rules==='Followed';a.publish=f.publish.checked
- a.images=data.getAll('keep')
- const files=Array.from($('files').files)
- if((a.r===null)!==(!a.exit)||a.exit&&a.exit<a.time){$('error').textContent='Enter both result and exit for a closed trade. Exit cannot precede entry.';return}
- if(a.publish&&a.r===null){$('error').textContent='Open positions must stay private.';return}
- if(a.images.length+files.length>12){$('error').textContent='Maximum 12 charts.';return}
- if(a.publish&&!confirm('Publish all fields, notes and screenshots? Check for account details first.'))return
- run(async()=>{
- try{
- for(const [j,file] of files.entries()){$('save').textContent='Uploading '+(j+1)+' / '+files.length;a.images.push(await upload(file))}
- $('save').textContent='Saving…'
- const next=await api({action:'save',revision:state.revision,id:t.id,trade:a})
- filters={};accept(next)
- }finally{$('save').textContent='Save trade'}
- })
- }
-}
-function tag(label){const f=$('trade').elements.tags;f.value=[...new Set([...f.value.split(',').map(x=>x.trim()).filter(Boolean),label.slice(2)])].join(', ')}
-function backup(){
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state.rows,null,2)],{type:'application/json'}));a.download='trades-2027.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 document.addEventListener('keydown',e=>{if(e.target.tagName==='TR'&&e.key==='Enter')e.target.click()})
 window.onresize=plot
