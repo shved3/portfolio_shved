@@ -1,6 +1,19 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tymofii Shved — Financial Markets & Engineering</title><link rel="icon" href="assets/ts.svg"><link rel="stylesheet" href="style.css">
+<style>
+#about{align-items:start}
+.bio a{color:var(--blue);text-decoration:underline;text-underline-offset:.18em}
+.path{list-style:none;padding:0;margin:1.6em 0;display:grid;gap:0}
+.path li{display:grid;grid-template-columns:8.4em 1fr;gap:1em;font-size:.92em}
+.path .period{color:var(--blue);font:600 .94em/1.5 monospace;padding-top:2px}
+.path li>div{border-left:1px solid #bec6d9;padding:0 0 1.25em 1.25em;position:relative}
+.path li:last-child>div{border-color:transparent;padding-bottom:0}
+.path li>div:before{content:"";position:absolute;left:-5px;top:.5em;width:9px;height:9px;background:var(--blue);border-radius:50%}
+.path b:after{content:none}.path b{display:block;margin:0 0 .18em;font-size:1.08em;letter-spacing:-.015em}.path li span:last-child{line-height:1.5}
+@media(min-width:761px){#about figure{position:sticky;top:110px}}
+@media(max-width:1000px){.path li{grid-template-columns:1fr;gap:5px}.path .period{padding-left:1.35em}.path li>div{padding-bottom:1em}}
+</style>
 <body id="top">
 <header><a href="#top"><img src="assets/ts.svg" alt="Tymofii Shved"></a>
 <nav><a href="#work" data-de="Projekte">Projects</a><button data-show="1">Trading Analytics</button><button data-show="2" data-de="Forschung">Research</button><a href="#about" data-de="Über mich">About me</a></nav>
@@ -24,13 +37,18 @@
   </figure>
   <div class="bio">
     <h2 id="about-title" data-de="Über mich">About me</h2>
-    <p data-de="Meine Schwerpunkte sind Makroökonomie und Finanzmärkte. Besonders interessiert mich, wie Erwartungen die Wechselkurse beeinflussen. Warum reagiert der Wechselkurs manchmal schon vor einer Zinsentscheidung stärker als am Tag der Entscheidung selbst?">My main interests are macroeconomics and financial markets. I’m particularly curious about how expectations shape exchange rates. Why can a currency move more in the days leading up to a central bank decision than on the day itself?</p>
-    <p data-de="In der Ukraine nahm ich von 2019 bis 2022 an Schülerolympiaden in Mathematik, Physik, Informatik und Englisch teil. Auf Stadtebene erreichte ich einen zweiten Platz. Nach dem Studienkolleg in Halle begann ich an der TU Hamburg mein Studium des Wirtschaftsingenieurwesens mit Schwerpunkt Logistik und Mobilität.">In Ukraine, I competed in school Olympiads in mathematics, physics, computer science and English from 2019 to 2022. I earned second place at the city level. After completing the Studienkolleg in Halle, I went on to study Engineering &amp; Management at TU Hamburg, specialising in Logistics and Mobility.</p>
-    <p data-de="Heute nutze ich mein Handelsjournal und historische Daten, um einzelne Handelsregeln zu prüfen. Bei meiner Analyse der COT-Berichte untersuche ich, ob Veränderungen der Fondspositionen spätere Wechselkursbewegungen erklären können.">Today I use my trading journal and historical data to test individual trading rules. I also use Commitments of Traders reports to explore whether changes in fund positioning can help explain subsequent currency movements.</p>
+    <p data-de="Ich studiere Wirtschaftsingenieurwesen an der TU Hamburg mit Schwerpunkt Logistik und Mobilität. An den Devisenmärkten interessiert mich besonders, wie viel von einer Zinsentscheidung schon vor der Bekanntgabe im Wechselkurs steckt.">I study Engineering &amp; Management at TU Hamburg, specialising in Logistics and Mobility. What interests me most about currency markets is how much of a rate decision is already priced in before a central bank announces it.</p>
+    <p><span data-de="In meinem ">I use my </span><a href="research.html" data-de="Handelsjournal">trading journal</a><span data-de=" untersuche ich, wie sich meine Ergebnisse je nach Handelszeit und Einstiegssignal unterscheiden. Für die Digital Future Challenge habe ich "> to compare results across trading sessions and entry signals. For the Digital Future Challenge, I built </span><a href="evidence.html">Evidence</a><span data-de=" entwickelt. Damit lassen sich die Aussagen einer KI direkt in den ursprünglichen Kreditakten überprüfen."> so auditors could check AI-generated claims against the original loan files.</span></p>
+    <ol class="path" aria-labelledby="about-title">
+      <li><span class="period">2025–<span data-de="heute">present</span></span><div><b>TU Hamburg</b><span data-de="Wirtschaftsingenieurwesen · Deutschlandstipendium">Engineering &amp; Management · Deutschlandstipendium recipient</span></div></li>
+      <li><span class="period">2024 – 2025</span><div><b>TU Hamburg</b><span data-de="Zwei Semester Informatik-Ingenieurwesen vor dem Wechsel ins Wirtschaftsingenieurwesen.">I studied Computer Science and Engineering for two semesters before switching to Engineering &amp; Management.</span></div></li>
+      <li><span class="period">2023 – 2024</span><div><b>Studienkolleg · Halle (Saale)</b><span data-de="Feststellungsprüfung an der Martin-Luther-Universität Halle-Wittenberg bestanden.">I completed the preparatory programme and passed the university entrance exam at Martin Luther University Halle-Wittenberg.</span></div></li>
+      <li><span class="period">2019 – 2022</span><div><b data-de="Schülerolympiaden · Ukraine">School Olympiads · Ukraine</b><span data-de="In der Stadtrunde belegte ich 2019/20 und 2021/22 jeweils den zweiten Platz in Mathematik. Dazu kamen dritte Plätze in Englisch (2019/20), Informatik und Physik (2021/22).">I placed second in mathematics in the city rounds of 2019/20 and 2021/22. I also placed third in English (2019/20), computer science and physics (2021/22).</span></div></li>
+    </ol>
     <dl>
-      <div><dt data-de="Stipendium">Scholarship</dt><dd>Deutschlandstipendium</dd></div>
       <div><dt data-de="Kenntnisse">Tools</dt><dd data-de="Excel · C++ · C · HTML · CSS · Python (Grundlagen)">Excel · C++ · C · HTML · CSS · Python (basic)</dd></div>
       <div><dt data-de="Sprachen">Languages</dt><dd data-de="Ukrainisch · Russisch · Deutsch · Englisch">Ukrainian · Russian · German · English</dd></div>
+      <div><dt data-de="Sport">Sport</dt><dd data-de="Fünf Jahre Amateurboxen · Kickboxen">Five years of amateur boxing · Kickboxing</dd></div>
     </dl>
 
   </div>
